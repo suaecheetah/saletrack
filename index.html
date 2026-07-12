@@ -768,10 +768,12 @@
     const btn = document.getElementById('downloadBtn');
     const originalText = btn.textContent;
     btn.disabled = true;
-    btn.textContent = 'กำลังสร้างรูปภาพ...';
+    btn.textContent = 'กำลังโหลด...';
     const target = document.getElementById('captureArea');
-    target.classList.add('capture-mode');
     try {
+      await loadHtml2Canvas();
+      btn.textContent = 'กำลังสร้างรูปภาพ...';
+      target.classList.add('capture-mode');
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       const canvas = await html2canvas(target, {
         backgroundColor: '#1a1a1a',
@@ -784,7 +786,7 @@
       link.click();
     } catch (err) {
       console.error('Capture failed', err);
-      alert('ไม่สามารถสร้างรูปภาพได้ ลองใหม่อีกครั้ง');
+      alert('ไม่สามารถสร้างรูปภาพได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง');
     } finally {
       target.classList.remove('capture-mode');
       btn.disabled = false;
