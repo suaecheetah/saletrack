@@ -198,6 +198,21 @@
   .fixed-cost-body span { color: #999; font-size: 14px; }
   .fixed-cost.disabled .fixed-cost-body { opacity: 0.4; pointer-events: none; }
 
+  .download-btn {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+    background: #2f4a3d;
+    color: #7fe0af;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .download-btn:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
   /* Modal */
   .overlay {
     display: none;
@@ -263,7 +278,7 @@
 </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="wrap" id="captureArea">
     <h1>🛒 นับยอดขาย</h1>
     <div class="grid" id="productGrid"></div>
     <button class="add-btn" id="addProductBtn">+ เพิ่มสินค้า</button>
@@ -286,6 +301,10 @@
       <div class="total-line"><span class="label">กำไรรวม</span><span class="val" id="profitVal">0 บาท</span></div>
       <div class="total-line net"><span class="label">กำไรสุทธิ</span><span class="val" id="netProfitVal">0 บาท</span></div>
     </div>
+  </div>
+
+  <div class="wrap">
+    <button class="download-btn" id="downloadBtn">📥 ดาวน์โหลดเป็นรูปภาพ</button>
   </div>
 
   <div class="overlay" id="overlay">
@@ -311,6 +330,7 @@
     </div>
   </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
   const STORAGE_KEY = 'products_v2';
   const FC_KEY = 'fixedCost_v1';
@@ -555,6 +575,33 @@
     fixedCost.amount = parseFloat(e.target.value) || 0;
     saveFixedCost();
     updateTotals();
+  });
+
+  document.getElementById('downloadBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('downloadBtn');
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'กำลังสร้างรูปภาพ...';
+    try {
+      const target = document.getElementById('captureArea');
+      const canvas = await html2canvas(target, {
+        backgroundColor: '#1a1a1a',
+        scale: 2,
+        useCORS: true
+      });
+      const link = document.createElement('a');
+      const now = new Date();
+      const stamp = now.toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      link.download = `ยอดขาย-${stamp}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      console.error('Capture failed', err);
+      alert('ไม่สามารถสร้างรูปภาพได้ ลองใหม่อีกครั้ง');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
   });
 
   load();
