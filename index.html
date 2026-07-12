@@ -414,7 +414,6 @@
     </div>
   </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
   const PRODUCTS_KEY = 'products_v3';
   const DAYS_KEY = 'days_v1';
@@ -613,6 +612,20 @@
     return div.innerHTML;
   }
 
+  let html2canvasLoading = null;
+  function loadHtml2Canvas() {
+    if (window.html2canvas) return Promise.resolve();
+    if (html2canvasLoading) return html2canvasLoading;
+    html2canvasLoading = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('โหลดไลบรารีไม่สำเร็จ'));
+      document.head.appendChild(s);
+    });
+    return html2canvasLoading;
+  }
+
   function switchDate(newDate) {
     currentDate = newDate;
     render();
@@ -700,7 +713,7 @@
       deleteBtn.dataset.confirming = 'true';
       deleteBtn.textContent = 'แตะอีกครั้งเพื่อยืนยันการลบ';
       return;
-    }
+   }
     products = products.filter(x => x.id !== editingId);
     saveProducts();
     render();
@@ -716,4 +729,71 @@
     if (!confirming) {
       confirming = true;
       resetBtn.textContent = 'แตะอีกครั้งเพื่อยืนยัน';
-      resetBtn.style.color = '#ff
+      resetBtn.style.color = '#ff6b6b';
+      confirmTimeout = setTimeout(() => {
+        confirming = false;
+        resetBtn.textContent = 'รีเซ็ตยอดวันนี้';
+        resetBtn.style.color = '#aaa';
+      }, 3000);
+      return;
+    }
+    clearTimeout(confirmTimeout);
+    confirming = false;
+    resetBtn.textContent = 'รีเซ็ตยอดวันนี้';
+    resetBtn.style.color = '#aaa';
+    const d = getDay(currentDate);
+    d.counts = {};
+    saveDays();
+    render();
+  });
+
+  document.getElementById('fcToggle').addEventListener('change', (e) => {
+    const d = getDay(currentDate);
+    d.fcEnabled = e.target.checked;
+    document.getElementById('fixedCostCard').classList.toggle('disabled', !d.fcEnabled);
+    saveDays();
+    renderFixedCostUI();
+    updateTotals();
+  });
+
+  document.getElementById('fcAmount').addEventListener('input', (e) => {
+    const d = getDay(currentDate);
+    d.fcAmount = parseFloat(e.target.value) || 0;
+    saveDays();
+    renderFixedCostUI();
+    updateTotals();
+  });
+
+  document.getElementById('downloadBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('downloadBtn');
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'กำลังสร้างรูปภาพ...';
+    const target = document.getElementById('captureArea');
+    target.classList.add('capture-mode');
+    try {
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const canvas = await html2canvas(target, {
+        backgroundColor: '#1a1a1a',
+        scale: 2,
+        useCORS: true
+      });
+      const link = document.createElement('a');
+      link.download = `ยอดขาย-${currentDate}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      console.error('Capture failed', err);
+      alert('ไม่สามารถสร้างรูปภาพได้ ลองใหม่อีกครั้ง');
+    } finally {
+      target.classList.remove('capture-mode');
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
+  });
+
+  loadAll();
+  render();
+</script>
+</body>
+</html>
