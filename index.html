@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>นับยอดขาย</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #1a1a1a;
+    color: #fff;
+  }
+  h1 {
+    text-align: center;
+    font-size: 20px;
+    margin: 8px 0 20px;
+  }
+  .wrap {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  button {
+    border: none;
+    border-radius: 16px;
+    font-family: inherit;
+    color: #fff;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.08s ease;
+  }
+  button:active { transform: scale(0.96); }
+  .item {
+    flex: 1;
+    padding: 18px 16px;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .item .top-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+  }
+  .item .price-tag {
+    font-size: 12px;
+    font-weight: 500;
+    opacity: 0.85;
+  }
+  .count {
+    font-size: 26px;
+    font-weight: 800;
+    background: rgba(0,0,0,0.25);
+    border-radius: 12px;
+    padding: 4px 14px;
+    min-width: 46px;
+    text-align: center;
+  }
+  .side-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 0 0 52px;
+  }
+  .minus, .edit-btn {
+    flex: 1;
+    background: #3a3a3a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 800;
+    padding: 0;
+  }
+  .minus { color: #ff8080; }
+  .edit-btn { color: #aac8ff; font-size: 16px; }
+
+  .add-btn {
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    background: #2a2a2a;
+    border: 2px dashed #4a4a4a;
+    color: #999;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .reset {
+    display: block;
+    margin: 14px auto 0;
+    background: #333;
+    color: #aaa;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  #total {
+    margin: 18px 0 0;
+    text-align: center;
+    background: #262626;
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .total-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 4px 8px;
+  }
+  .total-line .label { color: #bbb; }
+  .total-line .val { font-weight: 800; }
+  #revenueVal { color: #4caf7d; font-size: 20px; }
+  #profitVal { color: #ffc84c; font-size: 20px; }
+  .total-line.net { border-top: 1px solid #3a3a3a; margin-top: 6px; padding-top: 10px; }
+  #netProfitVal { font-size: 20px; }
+  #netProfitVal.positive { color: #4caf7d; }
+  #netProfitVal.negative { color: #ff6b6b; }
+
+  .fixed-cost {
+    margin-top: 12px;
+    background: #262626;
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .fixed-cost-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .fixed-cost-header .fc-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ddd;
+  }
+  .switch {
+    position: relative;
+    width: 46px;
+    height: 26px;
+    flex: 0 0 46px;
+  }
+  .switch input { display: none; }
+  .switch .track {
+    position: absolute;
+    inset: 0;
+    background: #444;
+    border-radius: 20px;
+    transition: background 0.15s ease;
+    cursor: pointer;
+  }
+  .switch .track::before {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    left: 3px;
+    top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.15s ease;
+  }
+  .switch input:checked + .track { background: #4caf7d; }
+  .switch input:checked + .track::before { transform: translateX(20px); }
+  .fixed-cost-body {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .fixed-cost-body input {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #444;
+    background: #1a1a1a;
+    color: #fff;
+    font-size: 15px;
+  }
+  .fixed-cost-body span { color: #999; font-size: 14px; }
+  .fixed-cost.disabled .fixed-cost-body { opacity: 0.4; pointer-events: none; }
+
+  /* Modal */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 10;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: #232323;
+    border-radius: 18px;
+    padding: 20px;
+    width: 100%;
+    max-width: 380px;
+  }
+  .modal h2 {
+    margin: 0 0 16px;
+    font-size: 17px;
+  }
+  .field {
+    margin-bottom: 12px;
+  }
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: #999;
+    margin-bottom: 4px;
+  }
+  .field input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #444;
+    background: #1a1a1a;
+    color: #fff;
+    font-size: 16px;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .modal-actions button {
+    flex: 1;
+    padding: 12px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  #saveProductBtn { background: #4caf7d; }
+  #cancelProductBtn { background: #3a3a3a; color: #ccc; }
+  #deleteProductBtn {
+    background: #3a1f1f;
+    color: #ff8080;
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🛒 นับยอดขาย</h1>
+    <div class="grid" id="productGrid"></div>
+    <button class="add-btn" id="addProductBtn">+ เพิ่มสินค้า</button>
+    <button class="reset" id="resetBtn">รีเซ็ตยอดทั้งหมด</button>
+    <div class="fixed-cost" id="fixedCostCard">
+      <div class="fixed-cost-header">
+        <span class="fc-label">ค่าใช้จ่ายคงที่ (เช่น ค่าที่ตลาด)</span>
+        <label class="switch">
+          <input type="checkbox" id="fcToggle">
+          <span class="track"></span>
+        </label>
+      </div>
+      <div class="fixed-cost-body">
+        <span>฿</span>
+        <input type="number" id="fcAmount" inputmode="decimal" placeholder="0">
+      </div>
+    </div>
+    <div id="total">
+      <div class="total-line"><span class="label">ยอดขายรวม</span><span class="val" id="revenueVal">0 บาท</span></div>
+      <div class="total-line"><span class="label">กำไรรวม</span><span class="val" id="profitVal">0 บาท</span></div>
+      <div class="total-line net"><span class="label">กำไรสุทธิ</span><span class="val" id="netProfitVal">0 บาท</span></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h2 id="modalTitle">เพิ่มสินค้า</h2>
+      <div class="field">
+        <label>ชื่อสินค้า</label>
+        <input type="text" id="inputName" placeholder="เช่น ข้าวผัดกุ้ง">
+      </div>
+      <div class="field">
+        <label>ราคาขาย (บาท)</label>
+        <input type="number" id="inputPrice" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field">
+        <label>กำไรต่อชิ้น (บาท)</label>
+        <input type="number" id="inputProfit" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="modal-actions">
+        <button id="cancelProductBtn">ยกเลิก</button>
+        <button id="saveProductBtn">บันทึก</button>
+      </div>
+      <button id="deleteProductBtn" style="display:none;">ลบสินค้านี้</button>
+    </div>
+  </div>
+
+<script>
+  const STORAGE_KEY = 'products_v2';
+  const FC_KEY = 'fixedCost_v1';
+  const COLORS = ['#e07a3f', '#d9863c', '#e0475b', '#4caf7d', '#c9863f', '#5b8fe0', '#8e5be0', '#e0c15b'];
+
+  let products = [];
+  let editingId = null;
+  let fixedCost = { enabled: false, amount: 0 };
+
+  function defaultProducts() {
+    return [
+      { id: cryptoId(), name: 'เบอร์เกอร์ชีส', price: 50, profit: 0, count: 0 },
+      { id: cryptoId(), name: 'เบอร์เกอร์ไม่ชีส', price: 39, profit: 0, count: 0 },
+      { id: cryptoId(), name: 'ทอดมันกุ้ง', price: 50, profit: 0, count: 0 },
+      { id: cryptoId(), name: 'coleslaw', price: 29, profit: 0, count: 0 },
+      { id: cryptoId(), name: 'คาโบนาร่า', price: 39, profit: 0, count: 0 }
+    ];
+  }
+
+  function cryptoId() {
+    return 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+    } catch (e) {
+      console.error('Save failed', e);
+    }
+  }
+
+  function saveFixedCost() {
+    try {
+      localStorage.setItem(FC_KEY, JSON.stringify(fixedCost));
+    } catch (e) {
+      console.error('Save failed', e);
+    }
+  }
+
+  function loadFixedCost() {
+    try {
+      const saved = localStorage.getItem(FC_KEY);
+      if (saved) fixedCost = JSON.parse(saved);
+    } catch (e) {}
+    document.getElementById('fcToggle').checked = fixedCost.enabled;
+    document.getElementById('fcAmount').value = fixedCost.amount || '';
+    document.getElementById('fixedCostCard').classList.toggle('disabled', !fixedCost.enabled);
+  }
+
+  function load() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        products = JSON.parse(saved);
+        return;
+      }
+    } catch (e) {}
+    products = defaultProducts();
+    save();
+  }
+
+  function updateTotals() {
+    let revenue = 0, profit = 0;
+    products.forEach(p => {
+      revenue += p.count * p.price;
+      profit += p.count * (p.profit || 0);
+    });
+    document.getElementById('revenueVal').textContent = revenue + ' บาท';
+    document.getElementById('profitVal').textContent = profit + ' บาท';
+
+    const deduction = fixedCost.enabled ? (fixedCost.amount || 0) : 0;
+    const net = profit - deduction;
+    const netEl = document.getElementById('netProfitVal');
+    netEl.textContent = net + ' บาท';
+    netEl.classList.toggle('positive', net >= 0);
+    netEl.classList.toggle('negative', net < 0);
+  }
+
+  function render() {
+    const grid = document.getElementById('productGrid');
+    grid.innerHTML = '';
+    products.forEach((p, i) => {
+      const color = COLORS[i % COLORS.length];
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = `
+        <button class="item" style="background:${color}" data-id="${p.id}">
+          <div class="top-line">
+            <span>${escapeHtml(p.name)}</span>
+            <span class="count">${p.count}</span>
+          </div>
+          <span class="price-tag">฿${p.price}${p.profit ? ' · กำไร ฿' + p.profit : ''}</span>
+        </button>
+        <div class="side-controls">
+          <button class="edit-btn" data-id="${p.id}">✏️</button>
+          <button class="minus" data-id="${p.id}">−</button>
+        </div>
+      `;
+      grid.appendChild(row);
+    });
+
+    grid.querySelectorAll('.item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = products.find(x => x.id === btn.dataset.id);
+        p.count++;
+        save();
+        render();
+        updateTotals();
+        if (navigator.vibrate) navigator.vibrate(15);
+      });
+    });
+
+    grid.querySelectorAll('.minus').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = products.find(x => x.id === btn.dataset.id);
+        if (p.count > 0) p.count--;
+        save();
+        render();
+        updateTotals();
+        if (navigator.vibrate) navigator.vibrate(15);
+      });
+    });
+
+    grid.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => openModal(btn.dataset.id));
+    });
+
+    updateTotals();
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // Modal logic
+  const overlay = document.getElementById('overlay');
+  const inputName = document.getElementById('inputName');
+  const inputPrice = document.getElementById('inputPrice');
+  const inputProfit = document.getElementById('inputProfit');
+  const modalTitle = document.getElementById('modalTitle');
+  const deleteBtn = document.getElementById('deleteProductBtn');
+
+  function openModal(id) {
+    editingId = id || null;
+    if (editingId) {
+      const p = products.find(x => x.id === editingId);
+      modalTitle.textContent = 'แก้ไขสินค้า';
+      inputName.value = p.name;
+      inputPrice.value = p.price;
+      inputProfit.value = p.profit || 0;
+      deleteBtn.style.display = 'block';
+      deleteBtn.textContent = 'ลบสินค้านี้';
+      deleteBtn.dataset.confirming = 'false';
+    } else {
+      modalTitle.textContent = 'เพิ่มสินค้า';
+      inputName.value = '';
+      inputPrice.value = '';
+      inputProfit.value = '';
+      deleteBtn.style.display = 'none';
+    }
+    overlay.classList.add('open');
+    setTimeout(() => inputName.focus(), 50);
+  }
+
+  function closeModal() {
+    overlay.classList.remove('open');
+    editingId = null;
+  }
+
+  document.getElementById('addProductBtn').addEventListener('click', () => openModal(null));
+  document.getElementById('cancelProductBtn').addEventListener('click', closeModal);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+
+  document.getElementById('saveProductBtn').addEventListener('click', () => {
+    const name = inputName.value.trim();
+    const price = parseFloat(inputPrice.value);
+    const profit = parseFloat(inputProfit.value) || 0;
+    if (!name) { inputName.focus(); return; }
+    if (isNaN(price) || price < 0) { inputPrice.focus(); return; }
+
+    if (editingId) {
+      const p = products.find(x => x.id === editingId);
+      p.name = name;
+      p.price = price;
+      p.profit = profit;
+    } else {
+      products.push({ id: cryptoId(), name, price, profit, count: 0 });
+    }
+    save();
+    render();
+    closeModal();
+  });
+
+  deleteBtn.addEventListener('click', () => {
+    if (deleteBtn.dataset.confirming !== 'true') {
+      deleteBtn.dataset.confirming = 'true';
+      deleteBtn.textContent = 'แตะอีกครั้งเพื่อยืนยันการลบ';
+      return;
+    }
+    products = products.filter(x => x.id !== editingId);
+    save();
+    render();
+    closeModal();
+  });
+
+  // Reset counts (keeps products)
+  const resetBtn = document.getElementById('resetBtn');
+  let confirming = false;
+  let confirmTimeout;
+
+  resetBtn.addEventListener('click', () => {
+    if (!confirming) {
+      confirming = true;
+      resetBtn.textContent = 'แตะอีกครั้งเพื่อยืนยัน';
+      resetBtn.style.color = '#ff6b6b';
+      confirmTimeout = setTimeout(() => {
+        confirming = false;
+        resetBtn.textContent = 'รีเซ็ตยอดทั้งหมด';
+        resetBtn.style.color = '#aaa';
+      }, 3000);
+      return;
+    }
+    clearTimeout(confirmTimeout);
+    confirming = false;
+    resetBtn.textContent = 'รีเซ็ตยอดทั้งหมด';
+    resetBtn.style.color = '#aaa';
+    products.forEach(p => p.count = 0);
+    save();
+    render();
+  });
+
+  document.getElementById('fcToggle').addEventListener('change', (e) => {
+    fixedCost.enabled = e.target.checked;
+    document.getElementById('fixedCostCard').classList.toggle('disabled', !fixedCost.enabled);
+    saveFixedCost();
+    updateTotals();
+  });
+
+  document.getElementById('fcAmount').addEventListener('input', (e) => {
+    fixedCost.amount = parseFloat(e.target.value) || 0;
+    saveFixedCost();
+    updateTotals();
+  });
+
+  load();
+  loadFixedCost();
+  render();
+</script>
+</body>
+</html>
