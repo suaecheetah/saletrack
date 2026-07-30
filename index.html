@@ -44,14 +44,29 @@
   button:active { transform: scale(0.96); }
   .item {
     flex: 1;
-    padding: 18px 16px;
+    padding: 14px 16px;
     font-size: 17px;
     font-weight: 600;
     text-align: left;
     display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  .item-thumb {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    border-radius: 12px;
+    object-fit: cover;
+    background: rgba(0,0,0,0.2);
+  }
+  .item-content {
+    display: flex;
     flex-direction: column;
     gap: 6px;
-    align-items: flex-start;
+    flex: 1;
+    min-width: 0;
   }
   .item .top-line {
     display: flex;
@@ -204,6 +219,85 @@
     color: #ddd;
   }
 
+  /* Production tracking zone */
+  .production-zone {
+    margin-bottom: 16px;
+    background: #262626;
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .production-header {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ddd;
+    margin-bottom: 8px;
+  }
+  .production-sub {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 10px;
+  }
+  .prod-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 0;
+    border-top: 1px solid #333;
+    flex-wrap: wrap;
+  }
+  .prod-row:first-of-type { border-top: none; }
+  .prod-name {
+    flex: 1 1 100px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #eee;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .prod-made-input {
+    width: 54px;
+    padding: 7px;
+    border-radius: 8px;
+    border: 1px solid #444;
+    background: #1a1a1a;
+    color: #fff;
+    font-size: 14px;
+    text-align: center;
+  }
+  .prod-static {
+    display: none;
+    font-size: 13px;
+    color: #ccc;
+    font-weight: 700;
+  }
+  .prod-sold {
+    font-size: 12px;
+    color: #999;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .prod-unsold {
+    font-size: 12px;
+    font-weight: 700;
+    flex: 1 0 100%;
+    white-space: nowrap;
+  }
+  .prod-unsold.loss { color: #ff8080; }
+  .prod-unsold.ok { color: #4caf7d; }
+  .production-footer {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #3a3a3a;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ff8080;
+    text-align: right;
+  }
+  #captureArea.capture-mode .prod-made-input { display: none; }
+  #captureArea.capture-mode .prod-static { display: inline; }
+
   .download-btn {
     display: block;
     width: 100%;
@@ -337,6 +431,42 @@
   }
   #saveProductBtn { background: #4caf7d; }
   #cancelProductBtn { background: #3a3a3a; color: #ccc; }
+  .image-upload-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .image-preview {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    object-fit: cover;
+    background: #1a1a1a;
+    flex: 0 0 56px;
+  }
+  .image-upload-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .file-btn {
+    background: #3a3a3a;
+    color: #ccc;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-block;
+  }
+  #removeImageBtn {
+    background: #3a1f1f;
+    color: #ff8080;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+  }
   #deleteProductBtn {
     background: #3a1f1f;
     color: #ff8080;
@@ -361,6 +491,13 @@
     </div>
     <div class="date-static-display" id="dateStaticDisplay"></div>
 
+    <div class="production-zone" id="productionZone">
+      <div class="production-header">📦 ยอดผลิตวันนี้</div>
+      <div class="production-sub">ใส่จำนวนที่ทำ เทียบกับจำนวนที่ขายได้ เพื่อดูของเหลือ/ทุนที่เสียไป</div>
+      <div id="productionList"></div>
+      <div class="production-footer" id="productionFooter"></div>
+    </div>
+
     <div class="grid" id="productGrid"></div>
     <button class="add-btn" id="addProductBtn">+ เพิ่มสินค้า</button>
     <button class="reset" id="resetBtn">รีเซ็ตยอดวันนี้</button>
@@ -383,6 +520,7 @@
     <div id="total">
       <div class="total-line"><span class="label">ยอดขายรวม</span><span class="val" id="revenueVal">0 บาท</span></div>
       <div class="total-line"><span class="label">กำไรรวม</span><span class="val" id="profitVal">0 บาท</span></div>
+      <div class="total-line"><span class="label">ขาดทุนของเหลือ</span><span class="val" id="lossVal" style="color:#ff8080;">0 บาท</span></div>
       <div class="total-line net"><span class="label">กำไรสุทธิ</span><span class="val" id="netProfitVal">0 บาท</span></div>
     </div>
   </div>
@@ -405,6 +543,17 @@
       <div class="field">
         <label>กำไรต่อชิ้น (บาท)</label>
         <input type="number" id="inputProfit" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field">
+        <label>รูปภาพสินค้า (ถ้ามี)</label>
+        <div class="image-upload-row">
+          <img id="imagePreview" class="image-preview" style="display:none;">
+          <div class="image-upload-buttons">
+            <label class="file-btn" for="inputImageFile">เลือกรูป</label>
+            <input type="file" accept="image/*" id="inputImageFile" style="display:none;">
+            <button type="button" id="removeImageBtn" style="display:none;">ลบรูป</button>
+          </div>
+        </div>
       </div>
       <div class="modal-actions">
         <button id="cancelProductBtn">ยกเลิก</button>
@@ -463,7 +612,9 @@
 
   function getDay(dateStr) {
     if (!days[dateStr]) {
-      days[dateStr] = { counts: {}, fcEnabled: false, fcAmount: 0 };
+      days[dateStr] = { counts: {}, made: {}, fcEnabled: false, fcAmount: 0 };
+    } else if (!days[dateStr].made) {
+      days[dateStr].made = {};
     }
     return days[dateStr];
   }
@@ -516,17 +667,22 @@
 
   function updateTotals() {
     const day = getDay(currentDate);
-    let revenue = 0, profit = 0;
+    let revenue = 0, profit = 0, loss = 0;
     products.forEach(p => {
       const c = day.counts[p.id] || 0;
+      const made = day.made[p.id] || 0;
+      const unsold = Math.max(0, made - c);
+      const costPerUnit = Math.max(0, p.price - (p.profit || 0));
       revenue += c * p.price;
       profit += c * (p.profit || 0);
+      loss += unsold * costPerUnit;
     });
     document.getElementById('revenueVal').textContent = revenue + ' บาท';
     document.getElementById('profitVal').textContent = profit + ' บาท';
+    document.getElementById('lossVal').textContent = loss + ' บาท';
 
     const deduction = day.fcEnabled ? (day.fcAmount || 0) : 0;
-    const net = profit - deduction;
+    const net = profit - deduction - loss;
     const netEl = document.getElementById('netProfitVal');
     netEl.textContent = net + ' บาท';
     netEl.classList.toggle('positive', net >= 0);
@@ -548,6 +704,67 @@
       : 'ไม่ได้หัก';
   }
 
+  function renderProductionZone() {
+    const day = getDay(currentDate);
+    const list = document.getElementById('productionList');
+    list.innerHTML = '';
+    let totalMade = 0, totalSold = 0, totalLoss = 0;
+
+    products.forEach(p => {
+      const made = day.made[p.id] || 0;
+      const sold = day.counts[p.id] || 0;
+      const unsold = Math.max(0, made - sold);
+      const costPerUnit = Math.max(0, p.price - (p.profit || 0));
+      const lossAmt = unsold * costPerUnit;
+      totalMade += made;
+      totalSold += sold;
+      totalLoss += lossAmt;
+
+      let unsoldText = '';
+      let unsoldClass = '';
+      if (made > 0) {
+        if (unsold > 0) {
+          unsoldText = `เหลือ ${unsold} ชิ้น (สูญ ฿${lossAmt})`;
+          unsoldClass = 'loss';
+        } else {
+          unsoldText = 'ขายหมด ✅';
+          unsoldClass = 'ok';
+        }
+      }
+
+      const row = document.createElement('div');
+      row.className = 'prod-row';
+      row.innerHTML = `
+        <span class="prod-name">${escapeHtml(p.name)}</span>
+        <input type="number" class="prod-made-input" data-id="${p.id}" value="${made || ''}" placeholder="0" min="0">
+        <span class="prod-static">ทำ ${made}</span>
+        <span class="prod-sold">ขาย ${sold}</span>
+        <span class="prod-unsold ${unsoldClass}">${unsoldText}</span>
+      `;
+      list.appendChild(row);
+    });
+
+    list.querySelectorAll('.prod-made-input').forEach(input => {
+      input.addEventListener('input', (e) => {
+        const d = getDay(currentDate);
+        const id = input.dataset.id;
+        d.made[id] = parseInt(e.target.value) || 0;
+        saveDays();
+        renderProductionZone();
+        updateTotals();
+      });
+    });
+
+    const footer = document.getElementById('productionFooter');
+    if (totalMade > 0) {
+      footer.textContent = totalLoss > 0
+        ? `รวมทำ ${totalMade} · ขาย ${totalSold} · สูญทุน ฿${totalLoss}`
+        : `รวมทำ ${totalMade} · ขาย ${totalSold} · ไม่มีของเหลือ 🎉`;
+    } else {
+      footer.textContent = '';
+    }
+  }
+
   function render() {
     const day = getDay(currentDate);
     const grid = document.getElementById('productGrid');
@@ -559,11 +776,14 @@
       row.className = 'row';
       row.innerHTML = `
         <button class="item" style="background:${color}" data-id="${p.id}">
-          <div class="top-line">
-            <span>${escapeHtml(p.name)}</span>
-            <span class="count">${count}</span>
+          ${p.image ? `<img class="item-thumb" src="${p.image}">` : ''}
+          <div class="item-content">
+            <div class="top-line">
+              <span>${escapeHtml(p.name)}</span>
+              <span class="count">${count}</span>
+            </div>
+            <span class="price-tag">฿${p.price}${p.profit ? ' · กำไร ฿' + p.profit : ''}</span>
           </div>
-          <span class="price-tag">฿${p.price}${p.profit ? ' · กำไร ฿' + p.profit : ''}</span>
         </button>
         <div class="side-controls">
           <button class="edit-btn" data-id="${p.id}">✏️</button>
@@ -603,6 +823,7 @@
 
     renderDateUI();
     renderFixedCostUI();
+    renderProductionZone();
     updateTotals();
   }
 
@@ -610,6 +831,29 @@
     const div = document.createElement('div');
     div.textContent = str;
     return div.innerHTML;
+  }
+
+  function resizeImage(file, maxSize = 200, quality = 0.75) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > h) { if (w > maxSize) { h = Math.round(h * maxSize / w); w = maxSize; } }
+          else { if (h > maxSize) { w = Math.round(w * maxSize / h); h = maxSize; } }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => reject(new Error('ไม่สามารถอ่านรูปภาพได้'));
+        img.src = e.target.result;
+      };
+      reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์ได้'));
+      reader.readAsDataURL(file);
+    });
   }
 
   let html2canvasLoading = null;
@@ -656,6 +900,39 @@
   const inputProfit = document.getElementById('inputProfit');
   const modalTitle = document.getElementById('modalTitle');
   const deleteBtn = document.getElementById('deleteProductBtn');
+  const inputImageFile = document.getElementById('inputImageFile');
+  const imagePreview = document.getElementById('imagePreview');
+  const removeImageBtn = document.getElementById('removeImageBtn');
+  let tempImage = null;
+
+  function showImagePreview(src) {
+    if (src) {
+      imagePreview.src = src;
+      imagePreview.style.display = 'block';
+      removeImageBtn.style.display = 'inline-block';
+    } else {
+      imagePreview.src = '';
+      imagePreview.style.display = 'none';
+      removeImageBtn.style.display = 'none';
+    }
+  }
+
+  inputImageFile.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      tempImage = await resizeImage(file);
+      showImagePreview(tempImage);
+    } catch (err) {
+      alert('ไม่สามารถโหลดรูปภาพได้ ลองรูปอื่น');
+    }
+    inputImageFile.value = '';
+  });
+
+  removeImageBtn.addEventListener('click', () => {
+    tempImage = null;
+    showImagePreview(null);
+  });
 
   function openModal(id) {
     editingId = id || null;
@@ -668,12 +945,16 @@
       deleteBtn.style.display = 'block';
       deleteBtn.textContent = 'ลบสินค้านี้';
       deleteBtn.dataset.confirming = 'false';
+      tempImage = p.image || null;
+      showImagePreview(tempImage);
     } else {
       modalTitle.textContent = 'เพิ่มสินค้า';
       inputName.value = '';
       inputPrice.value = '';
       inputProfit.value = '';
       deleteBtn.style.display = 'none';
+      tempImage = null;
+      showImagePreview(null);
     }
     overlay.classList.add('open');
     setTimeout(() => inputName.focus(), 50);
@@ -700,8 +981,9 @@
       p.name = name;
       p.price = price;
       p.profit = profit;
+      p.image = tempImage || null;
     } else {
-      products.push({ id: cryptoId(), name, price, profit });
+      products.push({ id: cryptoId(), name, price, profit, image: tempImage || null });
     }
     saveProducts();
     render();
@@ -713,7 +995,7 @@
       deleteBtn.dataset.confirming = 'true';
       deleteBtn.textContent = 'แตะอีกครั้งเพื่อยืนยันการลบ';
       return;
-   }
+    }
     products = products.filter(x => x.id !== editingId);
     saveProducts();
     render();
