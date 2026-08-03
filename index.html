@@ -312,6 +312,19 @@
     opacity: 0.5;
     pointer-events: none;
   }
+  .backup-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .backup-btn {
+    flex: 1;
+    padding: 12px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .backup-btn.export { background: #2a3a4a; color: #7fc4e0; }
+  .backup-btn.import { background: #3a2f4a; color: #c49fe0; }
 
   /* Date bar */
   .date-bar {
@@ -527,6 +540,11 @@
 
   <div class="wrap">
     <button class="download-btn" id="downloadBtn">📥 ดาวน์โหลดเป็นรูปภาพ</button>
+    <div class="backup-row">
+      <button class="backup-btn export" id="exportBtn">📤 ส่งออกข้อมูล</button>
+      <button class="backup-btn import" id="importBtn">📂 นำเข้าข้อมูล</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
   </div>
 
   <div class="overlay" id="overlay">
@@ -1074,6 +1092,55 @@
       btn.disabled = false;
       btn.textContent = originalText;
     }
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const data = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      products,
+      days
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = `saletrack-backup-${todayStr()}.json`;
+    link.href = url;
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+
+  const importFile = document.getElementById('importFile');
+  document.getElementById('importBtn').addEventListener('click', () => importFile.click());
+
+  importFile.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const data = JSON.parse(evt.target.result);
+        if (!Array.isArray(data.products) || typeof data.days !== 'object' || !data.days) {
+          throw new Error('invalid format');
+        }
+        const ok = confirm('การนำเข้าจะเขียนทับข้อมูลปัจจุบันทั้งหมด (สินค้า ยอดขาย ทุกวัน) ต้องการดำเนินการต่อหรือไม่?');
+        if (!ok) return;
+        products = data.products;
+        days = data.days;
+        saveProducts();
+        saveDays();
+        currentDate = todayStr();
+        render();
+        alert('นำเข้าข้อมูลสำเร็จ');
+      } catch (err) {
+        console.error('Import failed', err);
+        alert('ไฟล์ไม่ถูกต้อง ไม่สามารถนำเข้าข้อมูลได้');
+      } finally {
+        importFile.value = '';
+      }
+    };
+    reader.onerror = () => alert('ไม่สามารถอ่านไฟล์ได้');
+    reader.readAsText(file);
   });
 
   loadAll();
