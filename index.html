@@ -331,6 +331,15 @@
     font-size: 13px;
     text-align: center;
   }
+  #modeStatus {
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    color: #999;
+  }
+  #modeStatus.mode-online { color: #7fe0af; }
+  #modeStatus.mode-local { color: #999; }
 
   /* Date bar */
   .date-bar {
@@ -551,6 +560,7 @@
       <button class="backup-btn import" id="importBtn">📂 นำเข้าข้อมูล</button>
     </div>
     <div id="syncStatus" role="status" aria-live="polite" hidden></div>
+    <div id="modeStatus"></div>
     <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
   </div>
 
@@ -604,6 +614,7 @@
   let cloudSaveQueue = Promise.resolve();
   let cloudSaveTimer = null;
   let cloudConflict = false;
+  let enteredPin = null;
 
   function todayStr() {
     return formatLocalDate(new Date());
@@ -650,6 +661,21 @@
     const status = document.getElementById('syncStatus');
     status.textContent = message;
     status.hidden = !message;
+  }
+
+  function updateModeStatus() {
+    const el = document.getElementById('modeStatus');
+    if (cloudToken) {
+      el.textContent = `☁️ ข้อมูลออนไลน์ · PIN: ${enteredPin}`;
+      el.classList.add('mode-online');
+      el.classList.remove('mode-local');
+    } else {
+      el.textContent = enteredPin
+        ? `📱 ข้อมูลในเครื่องนี้ · PIN: ${enteredPin}`
+        : '📱 ข้อมูลในเครื่องนี้ · ไม่ได้ใช้ PIN';
+      el.classList.add('mode-local');
+      el.classList.remove('mode-online');
+    }
   }
 
   function snapshotState() {
@@ -710,8 +736,11 @@
   async function activateCloudStorage() {
     const status = document.getElementById('syncStatus');
     status.hidden = true;
+    updateModeStatus();
     const pin = window.prompt('ใส่ PIN 4 หลักเพื่อใช้ข้อมูลร่วมกัน หรือกดยกเลิกเพื่อใช้ข้อมูลในเครื่อง');
-    if (!/^\d{4}$/.test(pin || '')) return;
+    if (pin === null) { updateModeStatus(); return; }
+    enteredPin = pin;
+    if (!/^\d{4}$/.test(pin)) { updateModeStatus(); return; }
 
     try {
       const authResponse = await fetch('/api/auth', {
@@ -743,10 +772,12 @@
       }
       cloudToken = auth.token;
       setSyncStatus('');
+      updateModeStatus();
     } catch (error) {
       console.error('Cloud connection failed', error);
       cloudToken = null;
       setSyncStatus('เชื่อมต่อข้อมูลออนไลน์ไม่ได้ ข้อมูลยังอยู่ในเครื่องนี้');
+      updateModeStatus();
     }
   }
 
