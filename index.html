@@ -31,6 +31,7 @@
     display: flex;
     gap: 8px;
     align-items: stretch;
+    min-height: 104px;
   }
   button {
     border: none;
@@ -38,13 +39,18 @@
     font-family: inherit;
     color: #fff;
     cursor: pointer;
+    min-height: 48px;
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
     transition: transform 0.08s ease;
   }
   button:active { transform: scale(0.96); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  input { min-height: 48px; }
   .item {
     flex: 1;
     padding: 14px 16px;
+    min-height: 104px;
     font-size: 17px;
     font-weight: 600;
     text-align: left;
@@ -92,10 +98,11 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    flex: 0 0 52px;
+    flex: 0 0 64px;
   }
   .minus, .edit-btn {
     flex: 1;
+    min-height: 48px;
     background: #3a3a3a;
     display: flex;
     align-items: center;
@@ -134,6 +141,27 @@
     background: #262626;
     border-radius: 14px;
     padding: 14px;
+  }
+  #undoToast:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #343434;
+    color: #ddd;
+    font-size: 13px;
+    text-align: left;
+  }
+  #undoBtn {
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    background: #2f4a3d;
+    color: #7fe0af;
+    font-size: 14px;
+    font-weight: 700;
   }
   .total-line {
     display: flex;
@@ -221,7 +249,7 @@
 
   /* Production tracking zone */
   .production-zone {
-    margin-bottom: 16px;
+    margin-top: 16px;
     background: #262626;
     border-radius: 14px;
     padding: 14px;
@@ -230,6 +258,12 @@
     font-size: 14px;
     font-weight: 700;
     color: #ddd;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+  }
+  .production-zone[open] .production-header {
     margin-bottom: 8px;
   }
   .production-sub {
@@ -257,13 +291,14 @@
     white-space: nowrap;
   }
   .prod-made-input {
-    width: 54px;
+    width: 64px;
+    min-height: 48px;
     padding: 7px;
     border-radius: 8px;
     border: 1px solid #444;
     background: #1a1a1a;
     color: #fff;
-    font-size: 14px;
+    font-size: 16px;
     text-align: center;
   }
   .prod-static {
@@ -295,6 +330,57 @@
     color: #ff8080;
     text-align: right;
   }
+  .activity-log {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 14px;
+    background: #262626;
+  }
+  .activity-log-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .activity-log-header h2 {
+    margin: 0;
+    font-size: 14px;
+  }
+  #clearActivityBtn {
+    padding: 6px 10px;
+    background: #3a3a3a;
+    color: #bbb;
+    font-size: 12px;
+  }
+  #activityEmpty {
+    margin: 0;
+    color: #888;
+    font-size: 13px;
+  }
+  #activityList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  #activityList li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 0;
+    border-top: 1px solid #383838;
+    font-size: 13px;
+  }
+  #activityList time {
+    color: #999;
+    font-size: 11px;
+  }
+  #captureArea.capture-mode .activity-log { display: none; }
   #captureArea.capture-mode .prod-made-input { display: none; }
   #captureArea.capture-mode .prod-static { display: inline; }
 
@@ -349,8 +435,8 @@
     margin-bottom: 16px;
   }
   .date-nav {
-    flex: 0 0 42px;
-    height: 42px;
+    flex: 0 0 48px;
+    height: 48px;
     background: #2a2a2a;
     color: #ccc;
     font-size: 18px;
@@ -510,21 +596,14 @@
     <h1>🛒 นับยอดขาย</h1>
 
     <div class="date-bar">
-      <button class="date-nav" id="prevDayBtn">‹</button>
+      <button class="date-nav" id="prevDayBtn" aria-label="วันก่อนหน้า">‹</button>
       <div class="date-input-wrap">
         <input type="date" id="dateInput">
       </div>
-      <button class="date-nav" id="nextDayBtn">›</button>
+      <button class="date-nav" id="nextDayBtn" aria-label="วันถัดไป">›</button>
       <button class="today-btn" id="todayBtn">วันนี้</button>
     </div>
     <div class="date-static-display" id="dateStaticDisplay"></div>
-
-    <div class="production-zone" id="productionZone">
-      <div class="production-header">📦 ยอดผลิตวันนี้</div>
-      <div class="production-sub">ใส่จำนวนที่ทำ เทียบกับจำนวนที่ขายได้ เพื่อดูของเหลือ/ทุนที่เสียไป</div>
-      <div id="productionList"></div>
-      <div class="production-footer" id="productionFooter"></div>
-    </div>
 
     <div class="grid" id="productGrid"></div>
     <button class="add-btn" id="addProductBtn">+ เพิ่มสินค้า</button>
@@ -545,7 +624,27 @@
       <div class="fc-static-display" id="fcStaticDisplay"></div>
     </div>
 
+    <details class="production-zone" id="productionZone">
+      <summary class="production-header">📦 ยอดผลิตวันนี้</summary>
+      <div class="production-sub">ใส่จำนวนที่ทำ เทียบกับจำนวนที่ขายได้ เพื่อดูของเหลือ/ทุนที่เสียไป</div>
+      <div id="productionList"></div>
+      <div class="production-footer" id="productionFooter"></div>
+    </details>
+
+    <section class="activity-log" aria-labelledby="activityTitle">
+      <div class="activity-log-header">
+        <h2 id="activityTitle">🕒 ประวัติการเปลี่ยนแปลง</h2>
+        <button id="clearActivityBtn" type="button">ล้างประวัติ</button>
+      </div>
+      <p id="activityEmpty">รายการนี้อยู่ในหน้านี้ชั่วคราว และจะหายเมื่อปิดหรือโหลดหน้าใหม่</p>
+      <ol id="activityList" aria-live="polite"></ol>
+    </section>
+
     <div id="total">
+      <div id="undoToast" role="status" aria-live="polite" hidden>
+        <span id="undoMessage"></span>
+        <button id="undoBtn" type="button">เลิกทำ</button>
+      </div>
       <div class="total-line"><span class="label">ยอดขายรวม</span><span class="val" id="revenueVal">0 บาท</span></div>
       <div class="total-line"><span class="label">กำไรรวม</span><span class="val" id="profitVal">0 บาท</span></div>
       <div class="total-line"><span class="label">ขาดทุนของเหลือ</span><span class="val" id="lossVal" style="color:#ff8080;">0 บาท</span></div>
@@ -615,6 +714,9 @@
   let cloudSaveTimer = null;
   let cloudConflict = false;
   let enteredPin = null;
+  let activityEntries = [];
+  let pendingUndo = null;
+  let undoTimeout = null;
 
   function todayStr() {
     return formatLocalDate(new Date());
@@ -860,6 +962,56 @@
     netEl.classList.toggle('negative', net < 0);
   }
 
+  function recordActivity(message, date = currentDate) {
+    activityEntries.unshift({ timestamp: new Date(), date, message });
+    if (activityEntries.length > 100) activityEntries.length = 100;
+    renderActivityLog();
+  }
+
+  function renderActivityLog() {
+    const list = document.getElementById('activityList');
+    list.innerHTML = '';
+    activityEntries.forEach(entry => {
+      const item = document.createElement('li');
+      const time = document.createElement('time');
+      time.dateTime = entry.timestamp.toISOString();
+      time.textContent = entry.timestamp.toLocaleString('th-TH');
+      const description = document.createElement('span');
+      description.textContent = `${formatDateDisplay(entry.date)} · ${entry.message}`;
+      item.append(time, description);
+      list.appendChild(item);
+    });
+    document.getElementById('activityEmpty').hidden = activityEntries.length > 0;
+  }
+
+  function showUndoAction(action) {
+    pendingUndo = action;
+    clearTimeout(undoTimeout);
+    document.getElementById('undoMessage').textContent = `ย้อนกลับ: ${action.description}`;
+    document.getElementById('undoToast').hidden = false;
+    undoTimeout = setTimeout(clearUndoAction, 8000);
+  }
+
+  function clearUndoAction() {
+    clearTimeout(undoTimeout);
+    undoTimeout = null;
+    pendingUndo = null;
+    document.getElementById('undoToast').hidden = true;
+  }
+
+  function undoLastCountChange() {
+    if (!pendingUndo) return;
+    const action = pendingUndo;
+    clearUndoAction();
+    const day = getDay(action.date);
+    if (action.previousCount > 0) day.counts[action.id] = action.previousCount;
+    else delete day.counts[action.id];
+    saveDays();
+    recordActivity(`เลิกทำ ${action.description}`, action.date);
+    if (currentDate === action.date) render();
+    else updateTotals();
+  }
+
   function renderDateUI() {
     document.getElementById('dateInput').value = currentDate;
     document.getElementById('dateStaticDisplay').textContent = '📅 ' + formatDateDisplay(currentDate);
@@ -907,7 +1059,7 @@
       row.className = 'prod-row';
       row.innerHTML = `
         <span class="prod-name">${escapeHtml(p.name)}</span>
-        <input type="number" class="prod-made-input" data-id="${p.id}" value="${made || ''}" placeholder="0" min="0">
+        <input type="number" class="prod-made-input" data-id="${p.id}" value="${made || ''}" placeholder="0" min="0" inputmode="numeric">
         <span class="prod-static">ทำ ${made}</span>
         <span class="prod-sold">ขาย ${sold}</span>
         <span class="prod-unsold ${unsoldClass}">${unsoldText}</span>
@@ -916,13 +1068,25 @@
     });
 
     list.querySelectorAll('.prod-made-input').forEach(input => {
-      input.addEventListener('input', (e) => {
-        const d = getDay(currentDate);
-        const id = input.dataset.id;
-        d.made[id] = parseInt(e.target.value) || 0;
+      const editDate = currentDate;
+      const id = input.dataset.id;
+      const product = products.find(p => p.id === id);
+      let previousValue = day.made[id] || 0;
+      input.addEventListener('input', () => {
+        const d = getDay(editDate);
+        const value = Number.parseInt(input.value, 10);
+        d.made[id] = Number.isNaN(value) ? 0 : Math.max(0, value);
         saveDays();
-        renderProductionZone();
         updateTotals();
+      });
+      input.addEventListener('change', () => {
+        const d = getDay(editDate);
+        const value = d.made[id] || 0;
+        if (value !== previousValue) {
+          recordActivity(`ปรับยอดผลิต ${product.name} · ${previousValue} → ${value}`, editDate);
+          previousValue = value;
+        }
+        if (currentDate === editDate) renderProductionZone();
       });
     });
 
@@ -961,6 +1125,9 @@
           <button class="minus" data-id="${p.id}">−</button>
         </div>
       `;
+      row.querySelector('.item').setAttribute('aria-label', `บันทึกยอดขาย ${p.name}`);
+      row.querySelector('.edit-btn').setAttribute('aria-label', `แก้ไข ${p.name}`);
+      row.querySelector('.minus').setAttribute('aria-label', `ลดจำนวน ${p.name}`);
       grid.appendChild(row);
     });
 
@@ -968,10 +1135,19 @@
       btn.addEventListener('click', () => {
         const d = getDay(currentDate);
         const id = btn.dataset.id;
-        d.counts[id] = (d.counts[id] || 0) + 1;
+        const previousCount = d.counts[id] || 0;
+        const nextCount = previousCount + 1;
+        const product = products.find(p => p.id === id);
+        d.counts[id] = nextCount;
+        showUndoAction({
+          date: currentDate,
+          id,
+          previousCount,
+          description: `เพิ่มยอด ${product.name}`
+        });
+        recordActivity(`ขายเพิ่ม ${product.name} · ${previousCount} → ${nextCount}`);
         saveDays();
         render();
-        updateTotals();
         if (navigator.vibrate) navigator.vibrate(15);
       });
     });
@@ -980,10 +1156,20 @@
       btn.addEventListener('click', () => {
         const d = getDay(currentDate);
         const id = btn.dataset.id;
-        if ((d.counts[id] || 0) > 0) d.counts[id]--;
+        const previousCount = d.counts[id] || 0;
+        if (previousCount === 0) return;
+        const nextCount = previousCount - 1;
+        const product = products.find(p => p.id === id);
+        d.counts[id] = nextCount;
+        showUndoAction({
+          date: currentDate,
+          id,
+          previousCount,
+          description: `ลดจำนวน ${product.name}`
+        });
+        recordActivity(`ลดจำนวน ${product.name} · ${previousCount} → ${nextCount}`);
         saveDays();
         render();
-        updateTotals();
         if (navigator.vibrate) navigator.vibrate(15);
       });
     });
@@ -995,8 +1181,16 @@
     renderDateUI();
     renderFixedCostUI();
     renderProductionZone();
+    renderActivityLog();
     updateTotals();
   }
+
+  document.getElementById('undoBtn').addEventListener('click', undoLastCountChange);
+
+  document.getElementById('clearActivityBtn').addEventListener('click', () => {
+    activityEntries = [];
+    renderActivityLog();
+  });
 
   function escapeHtml(str) {
     const div = document.createElement('div');
@@ -1147,7 +1341,8 @@
     if (!name) { inputName.focus(); return; }
     if (isNaN(price) || price < 0) { inputPrice.focus(); return; }
 
-    if (editingId) {
+    const isEditing = Boolean(editingId);
+    if (isEditing) {
       const p = products.find(x => x.id === editingId);
       p.name = name;
       p.price = price;
@@ -1156,6 +1351,8 @@
     } else {
       products.push({ id: cryptoId(), name, price, profit, image: tempImage || null });
     }
+    clearUndoAction();
+    recordActivity(`${isEditing ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า'} ${name}`);
     saveProducts();
     render();
     closeModal();
@@ -1167,7 +1364,10 @@
       deleteBtn.textContent = 'แตะอีกครั้งเพื่อยืนยันการลบ';
       return;
     }
+    const product = products.find(x => x.id === editingId);
     products = products.filter(x => x.id !== editingId);
+    clearUndoAction();
+    recordActivity(`ลบสินค้า ${product.name}`);
     saveProducts();
     render();
     closeModal();
@@ -1195,7 +1395,10 @@
     resetBtn.textContent = 'รีเซ็ตยอดวันนี้';
     resetBtn.style.color = '#aaa';
     const d = getDay(currentDate);
+    const hadCounts = Object.keys(d.counts).some(id => d.counts[id] > 0);
     d.counts = {};
+    clearUndoAction();
+    if (hadCounts) recordActivity('รีเซ็ตยอดขาย');
     saveDays();
     render();
   });
@@ -1203,18 +1406,31 @@
   document.getElementById('fcToggle').addEventListener('change', (e) => {
     const d = getDay(currentDate);
     d.fcEnabled = e.target.checked;
+    recordActivity(d.fcEnabled ? 'เปิดหักค่าใช้จ่ายคงที่' : 'ปิดหักค่าใช้จ่ายคงที่');
     document.getElementById('fixedCostCard').classList.toggle('disabled', !d.fcEnabled);
     saveDays();
     renderFixedCostUI();
     updateTotals();
   });
 
-  document.getElementById('fcAmount').addEventListener('input', (e) => {
-    const d = getDay(currentDate);
+  const fcAmountInput = document.getElementById('fcAmount');
+  let fixedCostEdit = null;
+  fcAmountInput.addEventListener('focus', () => {
+    fixedCostEdit = { date: currentDate, amount: getDay(currentDate).fcAmount || 0 };
+  });
+  fcAmountInput.addEventListener('input', (e) => {
+    const d = getDay(fixedCostEdit ? fixedCostEdit.date : currentDate);
     d.fcAmount = parseFloat(e.target.value) || 0;
     saveDays();
     renderFixedCostUI();
     updateTotals();
+  });
+  fcAmountInput.addEventListener('change', () => {
+    if (!fixedCostEdit) return;
+    const { date, amount: previousAmount } = fixedCostEdit;
+    fixedCostEdit = null;
+    const amount = getDay(date).fcAmount || 0;
+    if (amount !== previousAmount) recordActivity(`ปรับค่าใช้จ่ายคงที่ ฿${previousAmount} → ฿${amount}`, date);
   });
 
   document.getElementById('downloadBtn').addEventListener('click', async () => {
@@ -1223,10 +1439,13 @@
     btn.disabled = true;
     btn.textContent = 'กำลังโหลด...';
     const target = document.getElementById('captureArea');
+    const productionZone = document.getElementById('productionZone');
+    const wasProductionOpen = productionZone.open;
     try {
       await loadHtml2Canvas();
       btn.textContent = 'กำลังสร้างรูปภาพ...';
       target.classList.add('capture-mode');
+      productionZone.open = true;
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       const canvas = await html2canvas(target, {
         backgroundColor: '#1a1a1a',
@@ -1242,6 +1461,7 @@
       alert('ไม่สามารถสร้างรูปภาพได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง');
     } finally {
       target.classList.remove('capture-mode');
+      productionZone.open = wasProductionOpen;
       btn.disabled = false;
       btn.textContent = originalText;
     }
@@ -1280,6 +1500,8 @@
         if (!ok) return;
         products = data.products;
         days = data.days;
+        clearUndoAction();
+        recordActivity('นำเข้าข้อมูลสำเร็จ');
         saveProducts();
         saveDays();
         currentDate = todayStr();
