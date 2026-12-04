@@ -325,6 +325,12 @@
   }
   .backup-btn.export { background: #2a3a4a; color: #7fc4e0; }
   .backup-btn.import { background: #3a2f4a; color: #c49fe0; }
+  #syncStatus {
+    margin-top: 8px;
+    color: #ff8080;
+    font-size: 13px;
+    text-align: center;
+  }
 
   /* Date bar */
   .date-bar {
@@ -544,6 +550,7 @@
       <button class="backup-btn export" id="exportBtn">📤 ส่งออกข้อมูล</button>
       <button class="backup-btn import" id="importBtn">📂 นำเข้าข้อมูล</button>
     </div>
+    <div id="syncStatus" role="status" aria-live="polite" hidden></div>
     <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
   </div>
 
@@ -592,6 +599,11 @@
   let days = {};        // { 'YYYY-MM-DD': { counts: {id: n}, fcEnabled: bool, fcAmount: n } }
   let currentDate = todayStr();
   let editingId = null;
+  let cloudToken = null;
+  let cloudRevision = 0;
+  let cloudSaveQueue = Promise.resolve();
+  let cloudSaveTimer = null;
+  let cloudConflict = false;
 
   function todayStr() {
     return formatLocalDate(new Date());
@@ -619,13 +631,123 @@
   }
 
   function saveProducts() {
-    try { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products)); }
-    catch (e) { console.error('Save failed', e); }
+    if (!cloudToken) {
+      try { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products)); }
+      catch (e) { console.error('Save failed', e); }
+    }
+    queueCloudSave();
   }
 
   function saveDays() {
-    try { localStorage.setItem(DAYS_KEY, JSON.stringify(days)); }
-    catch (e) { console.error('Save failed', e); }
+    if (!cloudToken) {
+      try { localStorage.setItem(DAYS_KEY, JSON.stringify(days)); }
+      catch (e) { console.error('Save failed', e); }
+    }
+    queueCloudSave();
+  }
+
+  function setSyncStatus(message) {
+    const status = document.getElementById('syncStatus');
+    status.textContent = message;
+    status.hidden = !message;
+  }
+
+  function snapshotState() {
+    return JSON.parse(JSON.stringify({ products, days }));
+  }
+
+  function queueCloudSave() {
+    if (!cloudToken || cloudConflict) return;
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = setTimeout(() => {
+      const state = snapshotState();
+      cloudSaveQueue = cloudSaveQueue.then(async () => {
+        if (cloudConflict) return;
+        const response = await fetch('/api/state', {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${cloudToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ state, revision: cloudRevision })
+        });
+        if (response.status === 409) {
+          cloudConflict = true;
+          setSyncStatus('ข้อมูลเปลี่ยนจากอุปกรณ์อื่น การแก้ไขนี้ยังไม่ซิงก์ กรุณาส่งออกข้อมูลก่อนโหลดหน้าใหม่');
+          return;
+        }
+        if (!response.ok) throw new Error(`Cloud save failed (${response.status})`);
+        const result = await response.json();
+        cloudRevision = result.revision;
+        setSyncStatus('');
+      }).catch((error) => {
+        console.error('Cloud save failed', error);
+        setSyncStatus('บันทึกออนไลน์ไม่สำเร็จ การแก้ไขนี้ยังไม่ซิงก์ กรุณาส่งออกข้อมูลก่อนปิดหรือโหลดหน้าใหม่');
+      });
+    }, 300);
+  }
+
+  function isValidCloudState(state) {
+    return state && Array.isArray(state.products) && state.days &&
+      typeof state.days === 'object' && !Array.isArray(state.days);
+  }
+
+  function applyCloudState(state) {
+    if (!isValidCloudState(state)) throw new Error('ข้อมูลออนไลน์มีรูปแบบไม่ถูกต้อง');
+    products = state.products;
+    days = state.days;
+    render();
+  }
+
+  async function fetchCloudState(token) {
+    const response = await fetch('/api/state', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!response.ok) throw new Error(`Cloud load failed (${response.status})`);
+    return response.json();
+  }
+
+  async function activateCloudStorage() {
+    const status = document.getElementById('syncStatus');
+    status.hidden = true;
+    const pin = window.prompt('ใส่ PIN 4 หลักเพื่อใช้ข้อมูลร่วมกัน หรือกดยกเลิกเพื่อใช้ข้อมูลในเครื่อง');
+    if (!/^\d{4}$/.test(pin || '')) return;
+
+    try {
+      const authResponse = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin })
+      });
+      if (authResponse.status === 401 || authResponse.status === 429) return;
+      if (!authResponse.ok) throw new Error(`Authentication failed (${authResponse.status})`);
+
+      const auth = await authResponse.json();
+      const result = await fetchCloudState(auth.token);
+      cloudRevision = result.revision;
+      if (result.state) {
+        applyCloudState(result.state);
+      } else {
+        const localState = snapshotState();
+        const saveResponse = await fetch('/api/state', {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${auth.token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ state: localState, revision: cloudRevision })
+        });
+        if (!saveResponse.ok) throw new Error(`Initial cloud save failed (${saveResponse.status})`);
+        const saved = await saveResponse.json();
+        cloudRevision = saved.revision;
+      }
+      cloudToken = auth.token;
+      setSyncStatus('');
+    } catch (error) {
+      console.error('Cloud connection failed', error);
+      cloudToken = null;
+      setSyncStatus('เชื่อมต่อข้อมูลออนไลน์ไม่ได้ ข้อมูลยังอยู่ในเครื่องนี้');
+    }
   }
 
   function getDay(dateStr) {
@@ -1145,6 +1267,7 @@
 
   loadAll();
   render();
+  activateCloudStorage();
 </script>
 </body>
 </html>

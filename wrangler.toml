@@ -1,0 +1,8 @@
+name = "saletrack"
+compatibility_date = "2026-12-04"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "saletrack"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
